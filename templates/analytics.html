@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="row">
+    <div class="col-md-8">
+        <div class="card bg-dark text-white">
+            <div class="card-header">Alerts Timeline (Last 24h)</div>
+            <div class="card-body"><canvas id="timelineChart" height="300"></canvas></div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card bg-dark text-white">
+            <div class="card-header">Blocked IPs Management</div>
+            <div class="card-body">
+                <div class="mb-3">
+                    <input type="text" id="blockIp" placeholder="IP to block" class="form-control">
+                    <input type="number" id="duration" placeholder="Hours (24)" class="form-control mt-2">
+                    <button class="btn btn-danger mt-2" onclick="blockIP()">Block IP</button>
+                </div>
+                <ul id="blockedList" class="list-group"></ul>
+            </div>
+        </div>
+    </div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    let timelineChart;
+    function loadTimeline() {
+        fetch('/api/alerts/timeline').then(r=>r.json()).then(data=>{
+            if(timelineChart) timelineChart.destroy();
+            let ctx = document.getElementById('timelineChart').getContext('2d');
+            timelineChart = new Chart(ctx, {
+                type: 'line',
+                data: { labels: data.labels, datasets: [{ label: 'Alerts', data: data.data, borderColor: '#ff6b6b', fill: false }] }
+            });
+        });
+    }
+    function loadBlocked() {
+        fetch('/api/blocked-ips').then(r=>r.json()).then(ips=>{
+            let ul = document.getElementById('blockedList');
+            ul.innerHTML = '';
+            ips.forEach(b=>{
+                let li = document.createElement('li'); li.className = 'list-group-item bg-dark text-white';
+                li.innerHTML = `${b.ip} (${b.reason}) <button class="btn btn-sm btn-warning float-end" onclick="unblockIP('${b.ip}')">Unblock</button>`;
+                ul.appendChild(li);
+            });
+        });
+    }
+    function blockIP() {
+        let ip = document.getElementById('blockIp').value;
+        let hours = document.getElementById('duration').value || 24;
+        fetch('/api/block', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ip: ip, duration_hours: parseInt(hours)}) })
+        .then(()=>{ loadBlocked(); });
+    }
+    function unblockIP(ip) {
+        fetch('/api/unblock', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ip: ip}) })
+        .then(()=>{ loadBlocked(); });
+    }
+    loadTimeline(); loadBlocked(); setInterval(loadTimeline, 30000);
+</script>
+{% endblock %}

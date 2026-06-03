@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="card bg-dark text-white">
+    <div class="card-header">Live Traffic Stream (last 30 packets)</div>
+    <div class="card-body">
+        <table class="table table-dark table-striped" id="liveTable">
+            <thead><tr><th>Time</th><th>Src IP</th><th>Dst IP</th><th>Protocol</th><th>Port</th><th>Size</th></tr></thead>
+            <tbody></tbody>
+        </table>
+    </div>
+</div>
+<script>
+    function fetchLive() {
+        fetch('/api/traffic/recent').then(r=>r.json()).then(packets=>{
+            let tbody = document.querySelector('#liveTable tbody');
+            tbody.innerHTML = '';
+            packets.slice(0,30).forEach(p=>{
+                let row = `<tr><td>${new Date(p.timestamp).toLocaleTimeString()}</td><td>${p.src_ip}</td><td>${p.dst_ip}</td><td>${p.protocol}</td><td>${p.dst_port || '-'}</td><td>${p.size}</td></tr>`;
+                tbody.innerHTML += row;
+            });
+        });
+    }
+    fetchLive(); setInterval(fetchLive, 3000);
+</script>
+{% endblock %}

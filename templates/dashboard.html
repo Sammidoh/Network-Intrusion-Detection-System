@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="row">
+    <div class="col-md-3 mb-4">
+        <div class="card text-white bg-dark">
+            <div class="card-body">
+                <h5 class="card-title">Packets Captured</h5>
+                <p class="display-4" id="totalPackets">0</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 mb-4">
+        <div class="card text-white bg-danger">
+            <div class="card-body">
+                <h5 class="card-title">Alerts</h5>
+                <p class="display-4" id="totalAlerts">0</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 mb-4">
+        <div class="card text-white bg-warning">
+            <div class="card-body">
+                <h5 class="card-title">High Severity</h5>
+                <p class="display-4" id="highAlerts">0</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 mb-4">
+        <div class="card text-white bg-secondary">
+            <div class="card-body">
+                <h5 class="card-title">Blocked IPs</h5>
+                <p class="display-4" id="blockedIPs">0</p>
+            </div>
+        </div>
+    </div>
+</div>
+<div class="row">
+    <div class="col-md-6">
+        <div class="card bg-dark text-white">
+            <div class="card-header">Recent Alerts</div>
+            <div class="card-body" style="max-height: 400px; overflow-y: auto;">
+                <table class="table table-dark table-sm" id="alertTable">
+                    <thead><tr><th>Time</th><th>IP</th><th>Type</th><th>Severity</th></tr></thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card bg-dark text-white">
+            <div class="card-header">Protocol Distribution</div>
+            <div class="card-body"><canvas id="protocolChart"></canvas></div>
+        </div>
+    </div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    function fetchStats() {
+        fetch('/api/stats').then(r=>r.json()).then(data=>{
+            document.getElementById('totalPackets').innerText = data.total_packets;
+            document.getElementById('totalAlerts').innerText = data.total_alerts;
+            document.getElementById('highAlerts').innerText = data.high_alerts;
+            document.getElementById('blockedIPs').innerText = data.blocked_ips;
+        });
+        fetch('/api/alerts/recent?limit=10').then(r=>r.json()).then(alerts=>{
+            let tbody = document.querySelector('#alertTable tbody');
+            tbody.innerHTML = '';
+            alerts.forEach(a=>{
+                let row = `<tr><td>${new Date(a.timestamp).toLocaleTimeString()}</td><td>${a.src_ip}</td><td>${a.attack_type}</td><td><span class="badge bg-${a.severity==='high'?'danger':'warning'}">${a.severity}</span></td></tr>`;
+                tbody.innerHTML += row;
+            });
+        });
+        fetch('/api/traffic/protocol-stats').then(r=>r.json()).then(data=>{
+            if(window.protocolChart) window.protocolChart.destroy();
+            let ctx = document.getElementById('protocolChart').getContext('2d');
+            window.protocolChart = new Chart(ctx, {
+                type: 'pie',
+                data: { labels: data.map(d=>d.protocol), datasets: [{ data: data.map(d=>d.count), backgroundColor: ['#00b4d8','#ff6b6b','#ffd166','#06d6a0'] }] }
+            });
+        });
+    }
+    fetchStats(); setInterval(fetchStats, 5000);
+</script>
+{% endblock %}

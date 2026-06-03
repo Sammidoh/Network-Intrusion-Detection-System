@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="card bg-dark text-white">
+    <div class="card-header">
+        Threat Alerts
+        <button class="btn btn-sm btn-outline-light float-end" onclick="fetchAlerts()">Refresh</button>
+    </div>
+    <div class="card-body">
+        <table class="table table-dark" id="alertsFullTable">
+            <thead><tr><th>Timestamp</th><th>Source IP</th><th>Attack Type</th><th>Description</th><th>Severity</th></tr></thead>
+            <tbody></tbody>
+        </table>
+    </div>
+</div>
+<script>
+    function fetchAlerts() {
+        fetch('/api/alerts/recent?limit=100').then(r=>r.json()).then(alerts=>{
+            let tbody = document.querySelector('#alertsFullTable tbody');
+            tbody.innerHTML = '';
+            alerts.forEach(a=>{
+                let row = `<tr><td>${new Date(a.timestamp).toLocaleString()}</td><td>${a.src_ip}</td><td>${a.attack_type}</td><td>${a.description}</td><td><span class="badge bg-${a.severity==='high'?'danger':'warning'}">${a.severity}</span></td></tr>`;
+                tbody.innerHTML += row;
+            });
+        });
+    }
+    fetchAlerts(); setInterval(fetchAlerts, 10000);
+</script>
+{% endblock %}

@@ -1,0 +1,103 @@
+/* NIDS Cyber Theme */
+:root {
+    --bg-dark: #0a0f1e;
+    --card-bg: #141e2d;
+    --accent-blue: #00b4d8;
+    --accent-red: #ff6b6b;
+    --accent-yellow: #ffd166;
+    --text-light: #e0e0e0;
+}
+
+body {
+    background-color: var(--bg-dark);
+    color: var(--text-light);
+    font-family: 'Segoe UI', 'Inter', system-ui, sans-serif;
+}
+
+.navbar {
+    background-color: #0d1a2b !important;
+    border-bottom: 1px solid #2a3a4a;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.3);
+}
+
+.navbar-brand {
+    font-weight: 700;
+    letter-spacing: 1px;
+    color: var(--accent-blue) !important;
+}
+
+.card {
+    background-color: var(--card-bg);
+    border: none;
+    border-radius: 16px;
+    box-shadow: 0 8px 20px rgba(0,0,0,0.3);
+    transition: transform 0.2s;
+}
+
+.card:hover {
+    transform: translateY(-3px);
+}
+
+.card-header {
+    background-color: rgba(0,180,216,0.1);
+    border-bottom: 1px solid #2a3a4a;
+    font-weight: 600;
+    padding: 1rem 1.25rem;
+}
+
+.table-dark {
+    background-color: #1a2538;
+    color: #f0f0f0;
+}
+
+.table-dark th {
+    border-bottom-color: #2a3a4a;
+    color: var(--accent-blue);
+}
+
+.btn-nids {
+    background-color: var(--accent-blue);
+    border: none;
+    color: #0a0f1e;
+    font-weight: 600;
+}
+
+.btn-nids:hover {
+    background-color: #0077b6;
+    color: white;
+}
+
+.badge-high {
+    background-color: var(--accent-red);
+}
+
+.badge-medium {
+    background-color: var(--accent-yellow);
+    color: #1e1e1e;
+}
+
+.badge-low {
+    background-color: #6c757d;
+}
+
+/* Live traffic animation */
+@keyframes pulse {
+    0% { opacity: 0.6; }
+    100% { opacity: 1; }
+}
+
+.live-row {
+    animation: pulse 1s ease-in-out;
+}
+
+/* Scrollbar */
+::-webkit-scrollbar {
+    width: 8px;
+}
+::-webkit-scrollbar-track {
+    background: #1e2a3a;
+}
+::-webkit-scrollbar-thumb {
+    background: var(--accent-blue);
+    border-radius: 4px;
+}

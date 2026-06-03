@@ -1,0 +1,159 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="row">
+    <div class="col-md-12 mb-4">
+        <h2><i class="fas fa-shield-alt"></i> Admin Control Panel</h2>
+        <p class="text-muted">Manage blocked IPs, resolve alerts, and system settings.</p>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-5 mb-4">
+        <div class="card bg-dark text-white">
+            <div class="card-header">
+                <strong>➕ Block IP Address</strong>
+            </div>
+            <div class="card-body">
+                <form id="blockIpForm">
+                    <div class="mb-3">
+                        <label class="form-label">IP Address</label>
+                        <input type="text" id="blockIp" class="form-control" placeholder="e.g., 192.168.1.100" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Reason (optional)</label>
+                        <input type="text" id="reason" class="form-control" placeholder="Port scan, brute force, etc.">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Duration (hours)</label>
+                        <input type="number" id="duration" class="form-control" value="24" min="1">
+                        <small class="text-muted">Leave empty for permanent block</small>
+                    </div>
+                    <button type="submit" class="btn btn-danger w-100">Block IP</button>
+                </form>
+                <div id="blockMessage" class="mt-2"></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-7 mb-4">
+        <div class="card bg-dark text-white">
+            <div class="card-header">
+                <strong>🚫 Blocked IPs</strong>
+                <button class="btn btn-sm btn-outline-light float-end" onclick="loadBlockedIPs()">Refresh</button>
+            </div>
+            <div class="card-body" style="max-height: 400px; overflow-y: auto;">
+                <table class="table table-dark table-sm">
+                    <thead>
+                        <tr><th>IP Address</th><th>Reason</th><th>Expires</th><th>Action</th></tr>
+                    </thead>
+                    <tbody id="blockedListBody"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-12 mb-4">
+        <div class="card bg-dark text-white">
+            <div class="card-header">
+                <strong>⚠️ All Alerts</strong>
+                <button class="btn btn-sm btn-outline-light float-end" onclick="loadAllAlerts()">Refresh</button>
+            </div>
+            <div class="card-body" style="max-height: 500px; overflow-y: auto;">
+                <table class="table table-dark table-sm" id="allAlertsTable">
+                    <thead>
+                        <tr><th>Time</th><th>Source IP</th><th>Attack Type</th><th>Description</th><th>Severity</th><th>Resolved</th></tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    document.getElementById('blockIpForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const ip = document.getElementById('blockIp').value;
+        const reason = document.getElementById('reason').value;
+        const duration = parseInt(document.getElementById('duration').value) || null;
+        const response = await fetch('/api/block', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ ip: ip, reason: reason, duration_hours: duration })
+        });
+        const data = await response.json();
+        const msgDiv = document.getElementById('blockMessage');
+        if (response.ok) {
+            msgDiv.innerHTML = `<div class="alert alert-success">✅ ${data.message}</div>`;
+            document.getElementById('blockIp').value = '';
+            document.getElementById('reason').value = '';
+            loadBlockedIPs();
+            loadAllAlerts();
+        } else {
+            msgDiv.innerHTML = `<div class="alert alert-danger">❌ ${data.error}</div>`;
+        }
+        setTimeout(() => msgDiv.innerHTML = '', 3000);
+    });
+
+    async function loadBlockedIPs() {
+        const res = await fetch('/api/blocked-ips');
+        const ips = await res.json();
+        const tbody = document.getElementById('blockedListBody');
+        tbody.innerHTML = '';
+        ips.forEach(ip => {
+            const row = tbody.insertRow();
+            row.insertCell(0).innerText = ip.ip;
+            row.insertCell(1).innerText = ip.reason || '-';
+            row.insertCell(2).innerText = ip.expires ? new Date(ip.expires).toLocaleString() : 'Never';
+            const actionCell = row.insertCell(3);
+            const unblockBtn = document.createElement('button');
+            unblockBtn.innerText = 'Unblock';
+            unblockBtn.className = 'btn btn-sm btn-warning';
+            unblockBtn.onclick = () => unblockIP(ip.ip);
+            actionCell.appendChild(unblockBtn);
+        });
+    }
+
+    async function unblockIP(ip) {
+        const res = await fetch('/api/unblock', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ ip: ip })
+        });
+        if (res.ok) {
+            loadBlockedIPs();
+            loadAllAlerts();
+        } else {
+            alert('Failed to unblock IP');
+        }
+    }
+
+    async function loadAllAlerts() {
+        const res = await fetch('/api/alerts/recent?limit=200');
+        const alerts = await res.json();
+        const tbody = document.querySelector('#allAlertsTable tbody');
+        tbody.innerHTML = '';
+        alerts.forEach(a => {
+            const row = tbody.insertRow();
+            row.insertCell(0).innerText = new Date(a.timestamp).toLocaleString();
+            row.insertCell(1).innerText = a.src_ip;
+            row.insertCell(2).innerText = a.attack_type;
+            row.insertCell(3).innerText = a.description;
+            row.insertCell(4).innerHTML = `<span class="badge bg-${a.severity==='high'?'danger':'warning'}">${a.severity}</span>`;
+            row.insertCell(5).innerHTML = a.is_resolved ? 'Resolved' : `<button class="btn btn-sm btn-secondary" onclick="resolveAlert(${a.id})">Resolve</button>`;
+        });
+    }
+
+    async function resolveAlert(alertId) {
+        const res = await fetch(`/api/alerts/resolve/${alertId}`, { method: 'POST' });
+        if (res.ok) loadAllAlerts();
+    }
+
+    loadBlockedIPs();
+    loadAllAlerts();
+    setInterval(loadBlockedIPs, 30000);
+    setInterval(loadAllAlerts, 30000);
+</script>
+{% endblock %}
